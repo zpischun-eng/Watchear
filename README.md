@@ -60,7 +60,7 @@ adb -s <기기번호> install -r Watchear_v0.10.apk   # 여러 대 중 하나를
   - sherpa-onnx Android 라이브러리 2.0.4 (`app/libs/`, 약 58MB)
   - 한국어 스트리밍 음성 인식 모델 (`app/src/main/assets/`, 압축 파일 약 420MB 중 필요한 파일만)
 - 명령줄: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
-- `main`에 올리면 GitHub Actions가 APK를 빌드하고, `v`로 시작하는 태그를 올리면 Releases에 APK가 붙은 릴리스를 만듭니다.
+- `main`에 올리면 GitHub Actions가 APK를 빌드하고, Releases에 새 버전(예: v0.10)을 게시하면 그 버전의 APK를 빌드해 릴리스에 붙입니다.
 
 ### 서명 키 안내
 

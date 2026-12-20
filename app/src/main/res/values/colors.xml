@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF121418</color>
+    <color name="panel">#FF23262D</color>
+    <color name="divider">#FF3A3D44</color>
+    <color name="text_caption">#FFFFFFFF</color>
+    <color name="text_pending">#FF8A8F98</color>
+    <color name="text_dim">#FF6C717A</color>
+    <color name="text_button">#FFE6E8EC</color>
+
+    <color name="state_loading">#FFFFB347</color>
+    <color name="state_listening">#FF6BD67A</color>
+    <color name="state_paused">#FF9EA3AB</color>
+    <color name="state_error">#FFF25C5C</color>
+</resources>

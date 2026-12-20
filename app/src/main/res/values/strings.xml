@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">들어볼까</string>
+    <string name="version_label">Watchear v%1$s</string>
+
+    <string name="state_loading">준비 중…</string>
+    <string name="state_listening">듣는 중</string>
+    <string name="state_paused">일시정지</string>
+    <string name="state_no_permission">마이크 권한 필요</string>
+    <string name="state_error">오류</string>
+
+    <string name="btn_pause">일시정지</string>
+    <string name="btn_resume">다시 듣기</string>
+    <string name="btn_font">글자 %1$s</string>
+    <string name="btn_clear">지우기</string>
+
+    <string name="font_normal">보통</string>
+    <string name="font_large">크게</string>
+    <string name="font_xlarge">아주 크게</string>
+
+    <string name="hint_waiting">말씀을 기다리는 중…</string>
+
+    <string name="msg_permission">자막을 만들려면 마이크 권한이 필요합니다. 설정 → 애플리케이션 → 들어볼까 → 권한에서 마이크를 허용해 주세요.</string>
+    <string name="msg_load_failed">음성 인식 모델을 불러오지 못했습니다. (%1$s)</string>
+    <string name="msg_audio_error">마이크를 사용할 수 없습니다. \'다시 듣기\'를 눌러 보세요. (%1$s)</string>
+</resources>

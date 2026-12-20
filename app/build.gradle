@@ -1,0 +1,127 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ─────────────────────────────────────────────────────────────
+// 외부 파일 (저장소에는 올리지 않고, 처음 빌드할 때 자동으로 내려받음)
+//  1) sherpa-onnx Android 라이브러리(AAR) — 설정 단계에서 내려받음 (약 58MB)
+//  2) 한국어 스트리밍 음성 인식 모델 — preBuild 전에 내려받아 assets에 풀어 둠 (압축 약 420MB, 필요한 파일만 사용)
+// ─────────────────────────────────────────────────────────────
+def SHERPA_VERSION = '2.0.4'
+def sherpaAar = file("libs/sherpa-onnx-${SHERPA_VERSION}.aar")
+
+void download(String url, File dest) {
+    dest.parentFile.mkdirs()
+    def part = new File(dest.path + '.part')
+    println "Downloading ${url}"
+    new URL(url).withInputStream { input -> part.withOutputStream { out -> out << input } }
+    if (!part.renameTo(dest)) {
+        throw new GradleException("Could not move ${part} to ${dest}")
+    }
+}
+
+if (!sherpaAar.exists()) {
+    download("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${SHERPA_VERSION}/sherpa-onnx-${SHERPA_VERSION}.aar", sherpaAar)
+}
+
+def MODEL_NAME = 'sherpa-onnx-streaming-zipformer-korean-2024-06-16'
+def MODEL_FILES = [
+        'encoder-epoch-99-avg-1.int8.onnx',
+        'decoder-epoch-99-avg-1.onnx',
+        'joiner-epoch-99-avg-1.int8.onnx',
+        'tokens.txt',
+]
+def modelAssetDir = file("src/main/assets/${MODEL_NAME}")
+
+tasks.register('downloadModels') {
+    description = '한국어 스트리밍 음성 인식 모델을 내려받아 assets에 넣는다'
+    outputs.dir modelAssetDir
+    onlyIf { !MODEL_FILES.every { new File(modelAssetDir, it).exists() } }
+    doLast {
+        def work = new File(project.layout.buildDirectory.get().asFile, 'model-download')
+        def archive = new File(work, "${MODEL_NAME}.tar.bz2")
+        if (!archive.exists()) {
+            download("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${MODEL_NAME}.tar.bz2", archive)
+        }
+        def extracted = new File(work, 'extracted')
+        project.delete(extracted)
+        ant.untar(src: archive, dest: extracted, compression: 'bzip2')
+        modelAssetDir.mkdirs()
+        MODEL_FILES.each { name ->
+            def src = new File(extracted, "${MODEL_NAME}/${name}")
+            if (!src.exists()) {
+                throw new GradleException("Model file missing in archive: ${name}")
+            }
+            project.copy {
+                from src
+                into modelAssetDir
+            }
+        }
+        project.delete(extracted)
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn 'downloadModels'
+}
+
+android {
+    namespace 'com.zpischun.watchear'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.zpischun.watchear'
+        minSdk 28
+        targetSdk 35
+        // 버전 규칙: versionName = 문서의 버전, versionCode = 소수점을 뺀 정수 (v0.10 → 10)
+        versionCode 10
+        versionName '0.10'
+
+        ndk {
+            // 갤럭시 S10은 arm64-v8a. 다른 구조를 빼서 APK 크기를 줄인다.
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    signingConfigs {
+        // v0.x 시제품용 시험 서명 키 (저장소에 포함). v1.00 정식 배포 전에 비공개 키로 바꾼다.
+        test {
+            storeFile rootProject.file('signing/watchear-test.jks')
+            storePassword 'watchear-test'
+            keyAlias 'watchear'
+            keyPassword 'watchear-test'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.test
+        }
+        debug {
+            signingConfig signingConfigs.test
+        }
+    }
+
+    lint {
+        // 시제품 단계: 릴리스 빌드에서 lint 때문에 APK 생성이 멈추지 않게 한다
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    androidResources {
+        // 모델 파일은 압축하지 않고 넣어 앱에서 빨리 읽게 한다
+        noCompress 'onnx'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation files("libs/sherpa-onnx-${SHERPA_VERSION}.aar")
+    // sherpa-onnx의 API는 Kotlin으로 작성되어 있어 실행할 때 Kotlin 표준 라이브러리가 필요하다
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+}
