@@ -1,0 +1,89 @@
+name: build
+
+# main에 올리면 APK를 빌드해 Actions 산출물로 남기고,
+# v로 시작하는 태그(v0.10 등)를 올리면 GitHub Releases에 릴리스를 만들어 APK를 붙인다.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for app source
+        id: check
+        run: |
+          if [ -f app/build.gradle ]; then echo "has_app=true" >> "$GITHUB_OUTPUT"; else echo "has_app=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up JDK 17
+        if: steps.check.outputs.has_app == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.check.outputs.has_app == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache sherpa-onnx AAR and Korean model
+        if: steps.check.outputs.has_app == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/libs
+            app/src/main/assets/sherpa-onnx-streaming-zipformer-korean-2024-06-16
+          key: sherpa-2.0.4-ko-2024-06-16
+
+      - name: Build release APK
+        if: steps.check.outputs.has_app == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Name APK files
+        if: steps.check.outputs.has_app == 'true'
+        id: apk
+        run: |
+          VERSION=$(grep -m1 "versionName" app/build.gradle | sed -E "s/.*'([^']+)'.*/\1/")
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Watchear_v${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/Watchear.apk"
+          ls -lh dist
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK as build artifact
+        if: steps.check.outputs.has_app == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Watchear_v${{ steps.apk.outputs.version }}
+          path: dist/Watchear_v*.apk
+
+      - name: Release notes from CHANGELOG
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          awk -v tag="## ${TAG} " 'index($0, tag)==1 {on=1; next} /^## v/ {if (on) exit} on {print}' CHANGELOG.md > release_notes.md
+          {
+            echo ""
+            echo "---"
+            echo "설치 방법: [README의 설치 안내](https://github.com/${GITHUB_REPOSITORY}#설치-방법)"
+          } >> release_notes.md
+          cat release_notes.md
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 들어볼까 Watchear ${{ github.ref_name }}
+          body_path: release_notes.md
+          files: |
+            dist/*.apk
+          fail_on_unmatched_files: false

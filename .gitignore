@@ -1,0 +1,25 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 빌드할 때 자동으로 내려받는 파일 (용량이 커서 저장소에 올리지 않음)
+app/libs/
+app/src/main/assets/sherpa-onnx-*/
+
+# 정식 배포용 비공개 서명 키는 절대 올리지 않는다 (시험용 signing/watchear-test.jks만 예외)
+*.keystore
+release-signing/
+keystore.properties
+
+# 시험 데이터 (목소리 특징값, 판정 로그 등)
+test-data/
+*.wav
+*.pcm
+logs/
