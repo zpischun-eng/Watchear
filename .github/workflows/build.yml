@@ -81,7 +81,11 @@ jobs:
             if gh release view "$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "$V: release exists"; continue
             fi
-            SHA=$(git log --format=%H -n1 --fixed-strings --grep="${V}:")
+            if [ "$V" = "$BUILT" ]; then
+              SHA="$GITHUB_SHA"   # 지금 빌드한 커밋에 릴리스를 만든다
+            else
+              SHA=$(git log --format=%H -n1 --fixed-strings --grep="${V}:")
+            fi
             if [ -z "$SHA" ]; then echo "$V: no commit titled '${V}:' — skipped"; continue; fi
             awk -v tag="## ${V} " 'index($0, tag)==1 {on=1; next} /^## v/ {if (on) exit} on {print}' CHANGELOG.md > notes.md
             {
@@ -97,5 +101,6 @@ jobs:
             if [ "$V" = "$NEWEST" ]; then LATEST="--latest"; fi
             echo "$V: creating release at $SHA with files: ${FILES:-none}"
             gh release create "$V" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
-              --title "들어볼까 Watchear $V" --notes-file notes.md $LATEST $FILES
+              --title "들어볼까 Watchear $V" --notes-file notes.md $LATEST $FILES \
+              || echo "::warning::$V release could not be created (a tag cannot be made on a commit that changes workflow files)"
           done
